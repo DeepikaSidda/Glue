@@ -12,26 +12,7 @@ full property-based test suite.
 
 ---
 
-## Table of Contents
 
-- [Why this exists](#why-this-exists)
-- [How it works](#how-it-works)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Repository layout](#repository-layout)
-- [Data model](#data-model)
-- [Quick start](#quick-start)
-  - [1. Run it locally (no AWS account)](#1-run-it-locally-no-aws-account)
-  - [2. Run the tests](#2-run-the-tests)
-  - [3. Deploy to AWS](#3-deploy-to-aws)
-- [Validation results](#validation-results)
-- [Configuration parameters](#configuration-parameters)
-- [Latest-state reconciliation](#latest-state-reconciliation)
-- [Correctness properties](#correctness-properties)
-- [Documentation](#documentation)
-- [Challenge & submission](#challenge--submission)
-
----
 
 ## Why this exists
 
@@ -102,27 +83,7 @@ Per-run control flow: **resolve args → job.init → read new files → validat
 transform → write → job.commit**. `job.commit()` is reachable only on a fully
 successful run.
 
-## Repository layout
 
-```
-starter/
-  glue_incremental_job.py     # the Glue job: pure logic helpers + main orchestrator
-  data/
-    orders_batch_1.json       # baseline fixture (Run 1)
-    orders_batch_2.json       # incremental fixture (Run 3, incl. updated O-1002)
-scripts/
-  local_incremental_run.py    # local three-run bookmark simulation (no AWS)
-tests/                        # property-based + unit + local e2e tests
-infra/                        # Terraform IaC (S3, IAM, Glue job, trigger, alerting)
-docs/
-  design.md                   # design deliverable (source, target, logic, schedule)
-  validation.md               # run-by-run incremental proof (3 / 0 / 3)
-  deployment.md               # AWS deploy & run guide
-  blog.md                     # blog post draft
-requirements-test.txt         # test/local-run dependencies
-SOLUTION.md                   # solution index mapping deliverables to files
-README.md                     # this file
-```
 
 ### Key functions in `starter/glue_incremental_job.py`
 
@@ -258,82 +219,5 @@ Enable the schedule when ready (`enable_schedule = true` + `terraform apply`, or
 `aws glue start-trigger --name "${JOB}-hourly"`), and `terraform destroy` to
 tear everything down.
 
-## Validation results
 
-The local simulation and the AWS runs both produce the required incremental
-proof (see [`docs/validation.md`](docs/validation.md)):
 
-| Run | Description | Records processed |
-|---|---|---|
-| Run 1 | Baseline load | **3** |
-| Run 2 | Re-run, no new data | **0** |
-| Run 3 | Incremental (batch 2 added) | **3** |
-
-Reconciliation: `O-1002` (PLACED → later SHIPPED) resolves to **SHIPPED**, one
-row per `order_id`.
-
-## Configuration parameters
-
-Passed as Glue job arguments (and validated at startup):
-
-| Parameter | Meaning |
-|---|---|
-| `JOB_NAME` | Glue job name (bookmark identity) |
-| `SOURCE_PATH` | S3 URI to read raw JSON-lines from, e.g. `s3://bucket/raw/orders/` |
-| `TARGET_PATH` | S3 URI to write curated Parquet to, e.g. `s3://bucket/curated/orders/` |
-| `--job-bookmark-option` | `job-bookmark-enable` (set by the Terraform) |
-
-A missing/empty/blank parameter, or a path that isn't a well-formed
-`s3://bucket/key`, makes the job fail **before** any data processing.
-
-## Latest-state reconciliation
-
-Curated storage is append-only, so an `order_id` can appear multiple times over
-runs. Consumers get the current version with this query (mirrored by
-`dedup_view` for testing):
-
-```sql
-SELECT * FROM (
-  SELECT o.*,
-         ROW_NUMBER() OVER (PARTITION BY order_id
-                            ORDER BY order_ts DESC, status DESC) AS rn
-  FROM curated_orders o
-) WHERE rn = 1;
-```
-
-Rule: **max `order_ts` wins**; ties broken by highest lexicographic `status`;
-full duplicates collapse to one row.
-
-## Correctness properties
-
-The pure logic layer is verified by 8 `hypothesis` properties:
-
-1. Valid records are preserved into the curated schema.
-2. Rule-violating records are rejected and reported; valid ones retained.
-3. Amount range honors inclusive bounds `[0.00, 999999999.99]`.
-4. Partition value derivation (`region` or `__unknown__`).
-5. Exactly one curated record per valid input record.
-6. Reconciliation selects one deterministic current record per `order_id`.
-7. Parameter/path validation fails closed before any processing.
-8. Empty input produces empty output with no curated write.
-
-## Documentation
-
-| Doc | Contents |
-|---|---|
-| [`docs/design.md`](docs/design.md) | Source/target, transformation steps, schedule, reconciliation |
-| [`docs/validation.md`](docs/validation.md) | Run-by-run processed-record counts |
-| [`docs/deployment.md`](docs/deployment.md) | AWS deploy & run guide |
-| [`docs/blog.md`](docs/blog.md) | Blog post draft |
-| [`SOLUTION.md`](SOLUTION.md) | Deliverable-to-file index |
-| `.kiro/specs/aws-glue-incremental-etl-bookmarks/` | Full requirements, design, and task spec |
-
-## Challenge & submission
-
-Original challenge: **AWS User Group Madurai — Builders Skill Sprint (Analytics
-Month), February 2026.** To submit your own version: fork the challenge repo,
-complete it, publish a blog post explaining your approach, and submit the form.
-
-References:
-- [AWS Glue job bookmarks — talk](https://www.youtube.com/watch?v=9HN6oWJBHtc)
-- [Incremental data processing with Glue bookmarks — article](https://medium.com/@abinayasv/incremental-data-processing-with-glue-bookmark-3cb9e8a26b14)
