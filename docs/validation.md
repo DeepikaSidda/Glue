@@ -75,7 +75,7 @@ RESULT: PASS
 ## Captured AWS Glue Run Evidence
 
 Executed on real AWS Glue (Glue 4.0, job bookmarks enabled, `MaxConcurrentRuns=1`) in account
-`414691912352`, region `us-east-1`, job `orders_incremental`. Deployed via `infra/` (Terraform).
+`<AWS_ACCOUNT_ID>`, region `us-east-1`, job `orders_incremental`. Deployed via `infra/` (Terraform).
 
 | Run | Glue JobRunId | State | Curated S3 effect |
 |---|---|---|---|
