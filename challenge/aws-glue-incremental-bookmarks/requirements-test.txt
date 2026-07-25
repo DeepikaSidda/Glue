@@ -1,0 +1,6 @@
+hypothesis==6.112.1
+pytest==8.3.3
+# Used by scripts/local_incremental_run.py and tests/test_local_incremental_run.py
+# to write/read partitioned Parquet in the local bookmark simulation.
+pandas==2.1.4
+pyarrow==19.0.1

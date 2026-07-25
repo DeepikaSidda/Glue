@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars and edit. S3 bucket names must be GLOBALLY unique,
+# so set aws_account_suffix to something unique to you (account id, initials+date).
+
+aws_region         = "ap-south-1"
+name_prefix        = "orders-inc-etl"
+aws_account_suffix = "CHANGE-ME-123456789012"
+job_name           = "orders_incremental"
+
+# Hourly schedule; keep disabled until after the first manual validation runs.
+schedule_cron   = "cron(0 * * * ? *)"
+enable_schedule = false
+
+# Optional: get an email on job failure (confirm the SNS subscription email).
+alert_email = ""
+
+# Demo convenience: allow destroying non-empty buckets on teardown.
+force_destroy_buckets = true

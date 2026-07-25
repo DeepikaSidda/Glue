@@ -1,0 +1,30 @@
+# ---------------------------------------------------------------------------
+# Kironomics (usage tracker) — intentionally NOT published to this repo.
+# The reporter embeds a personal API key; keep all of it out of git.
+# ---------------------------------------------------------------------------
+**/kironomics_report.py
+**/.kironomics/
+**/hooks/kironomics-*.kiro.hook
+.kiro/hooks/kironomics-*
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+
+# ---------------------------------------------------------------------------
+# Terraform (state + local config may contain account-specific values)
+# ---------------------------------------------------------------------------
+**/.terraform/
+**/.terraform.lock.hcl
+**/terraform.tfstate
+**/terraform.tfstate.*
+**/terraform.tfvars
+
+# ---------------------------------------------------------------------------
+# Local run artifacts
+# ---------------------------------------------------------------------------
+.local_run/
